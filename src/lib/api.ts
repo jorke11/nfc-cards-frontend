@@ -1,7 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { getSession } from 'next-auth/react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+// Use the proxy endpoint instead of direct backend URL
+const API_URL = process.env.NEXT_PUBLIC_API_PROXY || '/api/proxy';
 
 // Create axios instance
 const api: AxiosInstance = axios.create({
@@ -9,7 +10,6 @@ const api: AxiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true,
 });
 
 // Request interceptor to add auth token
