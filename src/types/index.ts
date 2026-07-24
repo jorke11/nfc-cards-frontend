@@ -10,11 +10,25 @@ export interface User {
 }
 
 // Profile types
+export type ProfileType = 'personal' | 'pet' | 'business';
+export type BusinessMode = 'menu' | 'pdf';
+
+export interface MenuItem {
+  name: string;
+  description?: string;
+  price?: string;
+  category?: string;
+}
+
 export interface Profile {
   id: string;
   userId: string;
   username?: string;
   uniqueId: string;
+  profileType: ProfileType;
+  businessMode?: BusinessMode | null;
+  menuItems?: MenuItem[];
+  menuPdfUrl?: string | null;
   firstName: string;
   lastName: string;
   photoUrl?: string;
@@ -51,6 +65,57 @@ export interface ThemeSettings {
   fontFamily?: string;
   layout?: 'minimal' | 'card' | 'full';
   [key: string]: any;
+}
+
+// Subscription types
+export interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  frequency: number;
+  frequencyType: 'months' | 'days';
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  planId: string;
+  provider: 'mercadopago';
+  providerSubscriptionId: string | null;
+  status: 'pending' | 'authorized' | 'paused' | 'cancelled';
+  initPoint: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// NFC card order types
+export type CardShape = 'card' | 'square' | 'circle' | 'triangle' | 'custom';
+
+export interface CardOrder {
+  id: string;
+  userId: string;
+  shape: CardShape;
+  color: string | null;
+  title: string | null;
+  subtitle: string | null;
+  imageUrl: string | null;
+  layout: { title?: { x: number; y: number }; subtitle?: { x: number; y: number }; image?: { x: number; y: number } } | null;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  currency: string;
+  status: 'pending' | 'paid' | 'shipped' | 'cancelled';
+  shippingName: string;
+  shippingAddress: string;
+  shippingCity: string;
+  shippingCountry: string;
+  shippingPhone: string;
+  provider: 'mercadopago';
+  initPoint: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Analytics types

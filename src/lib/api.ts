@@ -118,4 +118,24 @@ export const apiClient = {
     generateQRCode: (url: string) =>
       api.post('/qrcode/generate', { url }),
   },
+
+  // Subscription endpoints
+  subscriptions: {
+    getPlans: () =>
+      api.get('/subscriptions/plans'),
+    getMySubscription: () =>
+      api.get('/subscriptions/me'),
+    createCheckout: (planId: string) =>
+      api.post('/subscriptions/checkout', { planId }),
+  },
+
+  // NFC card order endpoints
+  orders: {
+    getPricing: () =>
+      api.get('/orders/pricing'),
+    getMyOrders: () =>
+      api.get('/orders/me'),
+    createOrder: (data: any) =>
+      api.post('/orders', data),
+  },
 };

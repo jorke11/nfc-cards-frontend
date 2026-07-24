@@ -19,6 +19,7 @@ import {
   Facebook,
   Youtube,
   UserPlus,
+  FileText,
   LucideIcon,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
@@ -99,6 +100,10 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
     website,
     socialLinks,
     themeSettings,
+    profileType,
+    businessMode,
+    menuItems,
+    menuPdfUrl,
   } = profile;
 
   // Track profile view on mount
@@ -191,6 +196,46 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
                 </p>
               )}
             </div>
+
+            {/* Business: Menu or PDF */}
+            {profileType === 'business' && businessMode === 'pdf' && menuPdfUrl && (
+              <>
+                <Separator className="my-6" />
+                <a
+                  href={menuPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full rounded-md py-3 font-medium"
+                  style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
+                >
+                  <FileText className="h-4 w-4" />
+                  View Menu / Services
+                </a>
+              </>
+            )}
+
+            {profileType === 'business' && businessMode === 'menu' && menuItems && menuItems.length > 0 && (
+              <>
+                <Separator className="my-6" />
+                <div className="space-y-4">
+                  {menuItems.map((item, index) => (
+                    <div key={index} className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-medium text-gray-900">{item.name}</p>
+                        {item.description && (
+                          <p className="text-sm text-gray-600">{item.description}</p>
+                        )}
+                      </div>
+                      {item.price && (
+                        <p className="font-semibold whitespace-nowrap" style={{ color: accentColor }}>
+                          {item.price}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
 
             <Separator className="my-6" />
 

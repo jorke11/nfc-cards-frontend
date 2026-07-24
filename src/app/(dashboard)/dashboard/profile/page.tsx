@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Check, X, AlertCircle, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Check, X, AlertCircle, Plus, Trash2, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { useDebounce } from '@/hooks/use-debounce';
 import { apiClient } from '@/lib/api';
@@ -18,9 +19,54 @@ import { Separator } from '@/components/ui/separator';
 import { ImageUpload } from '@/components/profile/image-upload';
 import { SocialLinksForm } from '@/components/profile/social-links-form';
 import { ThemeCustomizer } from '@/components/profile/theme-customizer';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+// Labels change per profile type, but reuse the same underlying fields
+const PROFILE_TYPE_LABELS: Record<
+  string,
+  { jobTitle: string; jobTitlePlaceholder: string; company: string; companyPlaceholder: string; bio: string; bioPlaceholder: string }
+> = {
+  personal: {
+    jobTitle: 'Job Title',
+    jobTitlePlaceholder: 'Software Engineer',
+    company: 'Company',
+    companyPlaceholder: 'Acme Inc.',
+    bio: 'Bio',
+    bioPlaceholder: 'Tell us about yourself...',
+  },
+  pet: {
+    jobTitle: 'Breed',
+    jobTitlePlaceholder: 'Golden Retriever',
+    company: 'Owner',
+    companyPlaceholder: 'Jane Doe',
+    bio: 'About',
+    bioPlaceholder: 'Tell us about your pet...',
+  },
+  business: {
+    jobTitle: 'Category',
+    jobTitlePlaceholder: 'Restaurant',
+    company: 'Business Name',
+    companyPlaceholder: 'The Corner Bistro',
+    bio: 'Description',
+    bioPlaceholder: 'Describe your business...',
+  },
+};
 
 // Zod schema matching backend DTOs
 const profileSchema = z.object({
+  profileType: z.enum(['personal', 'pet', 'business']),
+  businessMode: z.enum(['menu', 'pdf']).optional().nullable(),
+  menuItems: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        price: z.string().optional(),
+        category: z.string().optional(),
+      })
+    )
+    .optional(),
+  menuPdfUrl: z.string().optional().nullable(),
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().min(1, 'Last name is required').max(100),
   username: z
@@ -61,6 +107,7 @@ export default function ProfileEditorPage() {
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [initialUsername, setInitialUsername] = useState<string>('');
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
 
   // Fetch existing profile data
   const { data: profileData, isLoading: isLoadingProfile } = useQuery({
@@ -74,6 +121,10 @@ export default function ProfileEditorPage() {
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
+      profileType: 'personal',
+      businessMode: null,
+      menuItems: [],
+      menuPdfUrl: '',
       firstName: '',
       lastName: '',
       username: '',
@@ -104,6 +155,10 @@ export default function ProfileEditorPage() {
     if (profileData && !form.formState.isDirty) {
       const profile = profileData;
       form.reset({
+        profileType: profile.profileType || 'personal',
+        businessMode: profile.businessMode || null,
+        menuItems: profile.menuItems || [],
+        menuPdfUrl: profile.menuPdfUrl || '',
         firstName: profile.firstName || '',
         lastName: profile.lastName || '',
         username: profile.username || '',
@@ -194,6 +249,10 @@ export default function ProfileEditorPage() {
       toast.success('Profile updated successfully');
       // Reset form with saved data so isDirty becomes false
       form.reset({
+        profileType: savedProfile.profileType || 'personal',
+        businessMode: savedProfile.businessMode || null,
+        menuItems: savedProfile.menuItems || [],
+        menuPdfUrl: savedProfile.menuPdfUrl || '',
         firstName: savedProfile.firstName || '',
         lastName: savedProfile.lastName || '',
         username: savedProfile.username || '',
@@ -217,6 +276,41 @@ export default function ProfileEditorPage() {
     },
   });
 
+  const handlePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      toast.error('Please upload a PDF file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be less than 5MB');
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    try {
+      const { data } = await apiClient.storage.getUploadUrl(file.name, file.type);
+      const { uploadUrl, fileUrl } = data;
+
+      await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type },
+      });
+
+      form.setValue('menuPdfUrl', fileUrl, { shouldDirty: true });
+      toast.success('PDF uploaded successfully');
+    } catch (error) {
+      console.error('PDF upload error:', error);
+      toast.error('Failed to upload PDF');
+    } finally {
+      setIsUploadingPdf(false);
+      event.target.value = '';
+    }
+  };
+
   const onSubmit = (data: ProfileFormData) => {
     // Check username availability before submitting
     if (data.username && data.username !== initialUsername && usernameAvailable === false) {
@@ -238,17 +332,70 @@ export default function ProfileEditorPage() {
     );
   }
 
+  const currentProfileType = form.watch('profileType') || 'personal';
+  const typeLabels = PROFILE_TYPE_LABELS[currentProfileType] || PROFILE_TYPE_LABELS.personal;
+  const currentBusinessMode = form.watch('businessMode');
+
+  const publicProfilePath = profileData
+    ? profileData.username
+      ? `/${profileData.username}`
+      : `/p/${profileData.uniqueId}`
+    : null;
+
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Edit Profile</h1>
-        <p className="text-gray-500 mt-2">
-          Manage your digital profile information and customize your public page
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Edit Profile</h1>
+          <p className="text-gray-500 mt-2">
+            Manage your digital profile information and customize your public page
+          </p>
+        </div>
+
+        {publicProfilePath && (
+          <Button variant="outline" asChild>
+            <Link href={publicProfilePath} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4 mr-2" />
+              View Profile
+            </Link>
+          </Button>
+        )}
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Profile Type */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Profile Type</CardTitle>
+              <CardDescription>
+                Choose what kind of profile this is — it changes the labels and options below
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FormField
+                control={form.control}
+                name="profileType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Tabs
+                        value={field.value}
+                        onValueChange={(value) => field.onChange(value)}
+                      >
+                        <TabsList>
+                          <TabsTrigger value="personal">Personal</TabsTrigger>
+                          <TabsTrigger value="pet">Pet</TabsTrigger>
+                          <TabsTrigger value="business">Business</TabsTrigger>
+                        </TabsList>
+                      </Tabs>
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
           {/* Profile Photo */}
           <Card>
             <CardHeader>
@@ -380,9 +527,9 @@ export default function ProfileEditorPage() {
                   name="jobTitle"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Job Title</FormLabel>
+                      <FormLabel>{typeLabels.jobTitle}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Software Engineer" {...field} value={field.value || ''} />
+                        <Input placeholder={typeLabels.jobTitlePlaceholder} {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -394,9 +541,9 @@ export default function ProfileEditorPage() {
                   name="company"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Company</FormLabel>
+                      <FormLabel>{typeLabels.company}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Acme Inc." {...field} value={field.value || ''} />
+                        <Input placeholder={typeLabels.companyPlaceholder} {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -409,10 +556,10 @@ export default function ProfileEditorPage() {
                 name="bio"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Bio</FormLabel>
+                    <FormLabel>{typeLabels.bio}</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Tell us about yourself..."
+                        placeholder={typeLabels.bioPlaceholder}
                         className="min-h-24 resize-none"
                         {...field}
                         value={field.value || ''}
@@ -542,6 +689,140 @@ export default function ProfileEditorPage() {
               />
             </CardContent>
           </Card>
+
+          {/* Business Details */}
+          {currentProfileType === 'business' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Business Details</CardTitle>
+                <CardDescription>
+                  Show a menu or a PDF of your services on your public profile
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="businessMode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Tabs
+                          value={field.value || 'menu'}
+                          onValueChange={(value) => field.onChange(value)}
+                        >
+                          <TabsList>
+                            <TabsTrigger value="menu">Menu</TabsTrigger>
+                            <TabsTrigger value="pdf">PDF</TabsTrigger>
+                          </TabsList>
+                        </Tabs>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                {currentBusinessMode === 'pdf' ? (
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">Menu / Services PDF</p>
+                    <Input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={handlePdfUpload}
+                      disabled={isUploadingPdf}
+                    />
+                    {isUploadingPdf && (
+                      <p className="text-sm text-gray-500 flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Uploading...
+                      </p>
+                    )}
+                    {form.watch('menuPdfUrl') && (
+                      <div className="flex items-center gap-3">
+                        <a
+                          href={form.watch('menuPdfUrl') || undefined}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-primary underline"
+                        >
+                          View uploaded PDF
+                        </a>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700"
+                          onClick={() => form.setValue('menuPdfUrl', null, { shouldDirty: true })}
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" /> Remove
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium">Menu Items</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const current = form.getValues('menuItems') || [];
+                          form.setValue(
+                            'menuItems',
+                            [...current, { name: '', description: '', price: '', category: '' }],
+                            { shouldDirty: true }
+                          );
+                        }}
+                      >
+                        <Plus className="h-4 w-4 mr-1" /> Add Item
+                      </Button>
+                    </div>
+                    {(form.watch('menuItems') || []).map((_, index) => (
+                      <div key={index} className="grid gap-2 sm:grid-cols-[2fr_1fr_2fr_auto] items-start border rounded-lg p-3">
+                        <Input
+                          placeholder="Item name"
+                          value={form.watch(`menuItems.${index}.name`) || ''}
+                          onChange={(e) => {
+                            const items = [...(form.getValues('menuItems') || [])];
+                            items[index] = { ...items[index], name: e.target.value };
+                            form.setValue('menuItems', items, { shouldDirty: true });
+                          }}
+                        />
+                        <Input
+                          placeholder="Price"
+                          value={form.watch(`menuItems.${index}.price`) || ''}
+                          onChange={(e) => {
+                            const items = [...(form.getValues('menuItems') || [])];
+                            items[index] = { ...items[index], price: e.target.value };
+                            form.setValue('menuItems', items, { shouldDirty: true });
+                          }}
+                        />
+                        <Input
+                          placeholder="Description"
+                          value={form.watch(`menuItems.${index}.description`) || ''}
+                          onChange={(e) => {
+                            const items = [...(form.getValues('menuItems') || [])];
+                            items[index] = { ...items[index], description: e.target.value };
+                            form.setValue('menuItems', items, { shouldDirty: true });
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            const items = (form.getValues('menuItems') || []).filter((_, i) => i !== index);
+                            form.setValue('menuItems', items, { shouldDirty: true });
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Social Links */}
           <Card>

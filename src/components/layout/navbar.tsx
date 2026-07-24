@@ -66,6 +66,16 @@ export function Navbar() {
                       Analytics
                     </Button>
                   </Link>
+                  <Link href="/dashboard/billing">
+                    <Button variant="ghost" className="text-sm font-medium">
+                      Billing
+                    </Button>
+                  </Link>
+                  <Link href="/dashboard/orders">
+                    <Button variant="ghost" className="text-sm font-medium">
+                      Order Cards
+                    </Button>
+                  </Link>
                 </div>
 
                 {/* User Dropdown Menu */}
