@@ -64,6 +64,7 @@ const authOptions: NextAuthOptions = {
             email: googleProfile.email,
             firstName: googleProfile.given_name || fallbackFirstName || 'Google',
             lastName: googleProfile.family_name || fallbackLastNameParts.join(' ') || 'User',
+            photoUrl: googleProfile.picture,
           });
 
           if (response.data?.accessToken && response.data?.user) {
