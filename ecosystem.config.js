@@ -4,7 +4,7 @@ module.exports = {
       name: "frontend-nfc",
       script: "node_modules/.bin/next",
       args: "start",
-      cwd: "/home/webapp/projects/nfc-profiles/nfc-cards",
+      cwd: "/home/webapp/projects/nfc-profiles/nfc-cards-frontend",
       instances: 1,
       autorestart: true,
       watch: false,

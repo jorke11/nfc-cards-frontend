@@ -18,7 +18,7 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           script: |
             set -e
-            cd /home/webapp/projects/nfc-profiles/nfc-cards
+            cd /home/webapp/projects/nfc-profiles/nfc-cards-frontend
             git pull origin main
             npm ci
             npm run build
