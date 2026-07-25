@@ -11,11 +11,11 @@ module.exports = {
       max_memory_restart: "1G",
       env: {
         NODE_ENV: "production",
-        PORT: 10000,
+        PORT: 8006,
       },
       env_production: {
         NODE_ENV: "production",
-        PORT: 10000,
+        PORT: 8006,
       },
     },
   ],
