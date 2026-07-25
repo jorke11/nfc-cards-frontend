@@ -35,6 +35,7 @@ const authOptions: NextAuthOptions = {
               email: response.data.user.email,
               name: response.data.user.email,
               accessToken: response.data.accessToken,
+              role: response.data.user.role,
             } as any;
           }
 
@@ -70,6 +71,7 @@ const authOptions: NextAuthOptions = {
           if (response.data?.accessToken && response.data?.user) {
             token.accessToken = response.data.accessToken;
             token.id = response.data.user.id;
+            token.role = response.data.user.role;
           }
         } catch (error: any) {
           console.error("Google OAuth exchange error:", error?.response?.data || error.message);
@@ -80,12 +82,14 @@ const authOptions: NextAuthOptions = {
       if (user) {
         token.accessToken = (user as any).accessToken;
         token.id = user.id;
+        token.role = (user as any).role;
       }
       return token;
     },
     async session({ session, token }) {
       if (token && session.user) {
         (session.user as any).id = token.id;
+        (session.user as any).role = token.role;
         (session as any).accessToken = token.accessToken;
       }
       return session;

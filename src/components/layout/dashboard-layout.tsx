@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Navbar } from './navbar';
 import { Footer } from './footer';
 import { Toaster } from '@/components/ui/sonner';
@@ -71,9 +72,22 @@ const sidebarNavItems = [
   },
 ];
 
+const adminNavItem = {
+  title: 'Registered Users',
+  href: '/dashboard/admin/users',
+  icon: (
+    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6 0a4 4 0 10-4-4" />
+    </svg>
+  ),
+};
+
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const navItems =
+    session?.user?.role === 'root' ? [...sidebarNavItems, adminNavItem] : sidebarNavItems;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -97,7 +111,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           )}
         >
           <nav className="flex flex-col h-full p-4 space-y-2">
-            {sidebarNavItems.map((item) => {
+            {navItems.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
               return (
                 <Link

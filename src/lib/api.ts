@@ -138,4 +138,10 @@ export const apiClient = {
     createOrder: (data: any) =>
       api.post('/orders', data),
   },
+
+  // Admin endpoints (root role only)
+  admin: {
+    listUsers: () =>
+      api.get('/admin/users'),
+  },
 };
