@@ -43,3 +43,5 @@ lerna-debug.log*
 
 # Production
 dist/
+
+.env.production
