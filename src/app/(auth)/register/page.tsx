@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { GoogleSignInButton } from '@/components/auth/google-signin-button';
 
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
@@ -295,6 +296,19 @@ export default function RegisterPage() {
           </Button>
         </form>
       </Form>
+
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-background px-2 text-slate-500 dark:text-slate-400">
+            Or continue with
+          </span>
+        </div>
+      </div>
+
+      <GoogleSignInButton disabled={isLoading} />
 
       <div className="text-center text-sm">
         <span className="text-slate-600 dark:text-slate-400">

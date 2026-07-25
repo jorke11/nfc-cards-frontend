@@ -1,5 +1,6 @@
 import NextAuth, { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import axios from "axios";
 
 const authOptions: NextAuthOptions = {
@@ -44,9 +45,37 @@ const authOptions: NextAuthOptions = {
         }
       },
     }),
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account, profile }) {
+      if (account?.provider === "google" && profile) {
+        try {
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+          const googleProfile = profile as any;
+          const [fallbackFirstName, ...fallbackLastNameParts] = (googleProfile.name || '').split(' ');
+
+          const response = await axios.post(`${API_URL}/auth/oauth`, {
+            provider: 'google',
+            providerId: googleProfile.sub,
+            email: googleProfile.email,
+            firstName: googleProfile.given_name || fallbackFirstName || 'Google',
+            lastName: googleProfile.family_name || fallbackLastNameParts.join(' ') || 'User',
+          });
+
+          if (response.data?.accessToken && response.data?.user) {
+            token.accessToken = response.data.accessToken;
+            token.id = response.data.user.id;
+          }
+        } catch (error: any) {
+          console.error("Google OAuth exchange error:", error?.response?.data || error.message);
+        }
+        return token;
+      }
+
       if (user) {
         token.accessToken = (user as any).accessToken;
         token.id = user.id;

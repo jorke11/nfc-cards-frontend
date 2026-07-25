@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Check, X, AlertCircle, Plus, Trash2, ExternalLink } from 'lucide-react';
+import { Loader2, Check, X, AlertCircle, Plus, Trash2, ExternalLink, User, PawPrint, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -51,6 +51,32 @@ const PROFILE_TYPE_LABELS: Record<
     bioPlaceholder: 'Describe your business...',
   },
 };
+
+const PROFILE_TYPE_OPTIONS: {
+  value: 'personal' | 'pet' | 'business';
+  label: string;
+  icon: typeof User;
+  selectedClass: string;
+}[] = [
+  {
+    value: 'personal',
+    label: 'Personal',
+    icon: User,
+    selectedClass: 'border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  },
+  {
+    value: 'pet',
+    label: 'Pet',
+    icon: PawPrint,
+    selectedClass: 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  },
+  {
+    value: 'business',
+    label: 'Business',
+    icon: Briefcase,
+    selectedClass: 'border-violet-500 bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  },
+];
 
 // Zod schema matching backend DTOs
 const profileSchema = z.object({
@@ -379,16 +405,26 @@ export default function ProfileEditorPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Tabs
-                        value={field.value}
-                        onValueChange={(value) => field.onChange(value)}
-                      >
-                        <TabsList>
-                          <TabsTrigger value="personal">Personal</TabsTrigger>
-                          <TabsTrigger value="pet">Pet</TabsTrigger>
-                          <TabsTrigger value="business">Business</TabsTrigger>
-                        </TabsList>
-                      </Tabs>
+                      <div className="grid grid-cols-3 gap-3">
+                        {PROFILE_TYPE_OPTIONS.map(({ value, label, icon: Icon, selectedClass }) => {
+                          const selected = field.value === value;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => field.onChange(value)}
+                              className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 shadow-sm transition-all ${
+                                selected
+                                  ? `${selectedClass} scale-[1.02] shadow-md`
+                                  : 'border-muted text-muted-foreground hover:border-primary/50 hover:bg-muted/50'
+                              }`}
+                            >
+                              <Icon className="h-6 w-6" />
+                              <span className="text-sm font-medium">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </FormControl>
                   </FormItem>
                 )}
