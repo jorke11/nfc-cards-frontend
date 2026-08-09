@@ -36,7 +36,13 @@ export default function DashboardPage() {
       return response.data as Profile;
     },
     enabled: !!session,
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 404) return false;
+      return failureCount < 3;
+    },
   });
+
+  const profileNotFound = (profileError as any)?.response?.status === 404;
 
   // Fetch analytics
   const {
@@ -63,7 +69,7 @@ export default function DashboardPage() {
     : '';
 
   const isLoading = profileLoading || analyticsLoading;
-  const hasError = profileError || analyticsError;
+  const hasError = (profileError && !profileNotFound) || analyticsError;
 
   // Error state
   if (hasError) {
@@ -101,7 +107,7 @@ export default function DashboardPage() {
   }
 
   // No profile state
-  if (!isLoading && !profile) {
+  if (!isLoading && (!profile || profileNotFound)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Card className="max-w-md">
