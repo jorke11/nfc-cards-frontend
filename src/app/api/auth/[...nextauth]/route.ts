@@ -72,9 +72,16 @@ const authOptions: NextAuthOptions = {
             token.accessToken = response.data.accessToken;
             token.id = response.data.user.id;
             token.role = response.data.user.role;
+          } else {
+            throw new Error('OAuth exchange did not return an access token');
           }
         } catch (error: any) {
           console.error("Google OAuth exchange error:", error?.response?.data || error.message);
+          // Don't return a token without accessToken — that would let NextAuth
+          // create a session cookie the backend will reject on every request.
+          throw new Error(
+            error?.response?.data?.message || 'Google sign-in failed'
+          );
         }
         return token;
       }

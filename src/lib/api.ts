@@ -36,7 +36,12 @@ api.interceptors.response.use(
     if (error.response) {
       // Server responded with error status
       const message = (error.response.data as any)?.message || 'An error occurred';
-      console.error('API Error:', message);
+      console.error('API Error:', {
+        url: error.config?.url,
+        status: error.response.status,
+        message,
+        hadAuthHeader: !!error.config?.headers?.Authorization,
+      });
     } else if (error.request) {
       // Request made but no response
       console.error('Network Error:', error.message);
