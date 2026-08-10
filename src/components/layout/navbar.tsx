@@ -38,8 +38,30 @@ export function Navbar() {
           {/* Logo and Brand */}
           <div className="flex items-center">
             <Link href="/" className="flex items-center space-x-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <span className="text-lg font-bold">N</span>
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-lg"
+                style={{ background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)' }}
+              >
+                <svg width="20" height="15" viewBox="0 0 32 24" fill="none">
+                  <circle cx="13" cy="8" r="4.2" fill="#ffffff" />
+                  <path d="M5.5 21c0-4.6 3.6-7.4 7.5-7.4s7.5 2.8 7.5 7.4" fill="#ffffff" />
+                  <path
+                    d="M22.5 5.5c1.4 1.3 2.3 3.1 2.3 5s-.9 3.7-2.3 5"
+                    stroke="#ffffff"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    fill="none"
+                    opacity={0.9}
+                  />
+                  <path
+                    d="M25.6 3c2.3 2.1 3.7 5 3.7 7.5s-1.4 5.4-3.7 7.5"
+                    stroke="#ffffff"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    fill="none"
+                    opacity={0.6}
+                  />
+                </svg>
               </div>
               <span className="text-xl font-bold text-gray-900">NFC Profile</span>
             </Link>
