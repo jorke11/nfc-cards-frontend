@@ -93,6 +93,7 @@ const profileSchema = z.object({
     )
     .optional(),
   menuPdfUrl: z.string().optional().nullable(),
+  menuPdfLabel: z.string().max(100).optional().nullable(),
   documentUrl: z.string().optional().nullable(),
   documentLabel: z.string().max(100).optional().nullable(),
   firstName: z.string().min(1, 'First name is required').max(100),
@@ -154,6 +155,7 @@ export default function ProfileEditorPage() {
       businessMode: null,
       menuItems: [],
       menuPdfUrl: '',
+      menuPdfLabel: '',
       documentUrl: '',
       documentLabel: '',
       firstName: '',
@@ -190,6 +192,7 @@ export default function ProfileEditorPage() {
         businessMode: profile.businessMode || null,
         menuItems: profile.menuItems || [],
         menuPdfUrl: profile.menuPdfUrl || '',
+        menuPdfLabel: profile.menuPdfLabel || '',
         documentUrl: profile.documentUrl || '',
         documentLabel: profile.documentLabel || '',
         firstName: profile.firstName || '',
@@ -286,6 +289,7 @@ export default function ProfileEditorPage() {
         businessMode: savedProfile.businessMode || null,
         menuItems: savedProfile.menuItems || [],
         menuPdfUrl: savedProfile.menuPdfUrl || '',
+        menuPdfLabel: savedProfile.menuPdfLabel || '',
         documentUrl: savedProfile.documentUrl || '',
         documentLabel: savedProfile.documentLabel || '',
         firstName: savedProfile.firstName || '',
@@ -336,6 +340,9 @@ export default function ProfileEditorPage() {
       });
 
       form.setValue('menuPdfUrl', fileUrl, { shouldDirty: true });
+      if (!form.getValues('menuPdfLabel')) {
+        form.setValue('menuPdfLabel', 'View Menu / Services', { shouldDirty: true });
+      }
       toast.success('PDF uploaded successfully');
     } catch (error) {
       console.error('PDF upload error:', error);
@@ -874,6 +881,23 @@ export default function ProfileEditorPage() {
 
                 {currentBusinessMode === 'pdf' ? (
                   <div className="space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="menuPdfLabel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Button Label</FormLabel>
+                          <FormDescription className="text-xs">
+                            e.g. &quot;View Menu / Services&quot;
+                          </FormDescription>
+                          <FormControl>
+                            <Input placeholder="View Menu / Services" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <p className="text-sm font-medium">Menu / Services PDF</p>
                     <Input
                       type="file"
@@ -901,7 +925,10 @@ export default function ProfileEditorPage() {
                           variant="ghost"
                           size="sm"
                           className="text-red-600 hover:text-red-700"
-                          onClick={() => form.setValue('menuPdfUrl', null, { shouldDirty: true })}
+                          onClick={() => {
+                            form.setValue('menuPdfUrl', null, { shouldDirty: true });
+                            form.setValue('menuPdfLabel', '', { shouldDirty: true });
+                          }}
                         >
                           <Trash2 className="h-4 w-4 mr-1" /> Remove
                         </Button>

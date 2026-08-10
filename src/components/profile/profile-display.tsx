@@ -104,6 +104,7 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
     businessMode,
     menuItems,
     menuPdfUrl,
+    menuPdfLabel,
     documentUrl,
     documentLabel,
   } = profile;
@@ -211,7 +212,7 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
                   style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
                 >
                   <FileText className="h-4 w-4" />
-                  View Menu / Services
+                  {menuPdfLabel || 'View Menu / Services'}
                 </a>
               </>
             )}
