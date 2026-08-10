@@ -29,6 +29,8 @@ export interface Profile {
   businessMode?: BusinessMode | null;
   menuItems?: MenuItem[];
   menuPdfUrl?: string | null;
+  documentUrl?: string | null;
+  documentLabel?: string | null;
   firstName: string;
   lastName: string;
   photoUrl?: string;

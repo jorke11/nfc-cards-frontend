@@ -104,6 +104,8 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
     businessMode,
     menuItems,
     menuPdfUrl,
+    documentUrl,
+    documentLabel,
   } = profile;
 
   // Track profile view on mount
@@ -234,6 +236,23 @@ export function ProfileDisplay({ profile, shareUrl }: ProfileDisplayProps) {
                     </div>
                   ))}
                 </div>
+              </>
+            )}
+
+            {/* Downloadable document (CV / Portfolio) */}
+            {profileType === 'personal' && documentUrl && (
+              <>
+                <Separator className="my-6" />
+                <a
+                  href={documentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full rounded-md py-3 font-medium"
+                  style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
+                >
+                  <FileText className="h-4 w-4" />
+                  {documentLabel || 'View Document'}
+                </a>
               </>
             )}
 

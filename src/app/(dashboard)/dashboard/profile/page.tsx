@@ -93,6 +93,8 @@ const profileSchema = z.object({
     )
     .optional(),
   menuPdfUrl: z.string().optional().nullable(),
+  documentUrl: z.string().optional().nullable(),
+  documentLabel: z.string().max(100).optional().nullable(),
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().min(1, 'Last name is required').max(100),
   username: z
@@ -134,6 +136,7 @@ export default function ProfileEditorPage() {
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [initialUsername, setInitialUsername] = useState<string>('');
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [isUploadingDocument, setIsUploadingDocument] = useState(false);
 
   // Fetch existing profile data
   const { data: profileData, isLoading: isLoadingProfile } = useQuery({
@@ -151,6 +154,8 @@ export default function ProfileEditorPage() {
       businessMode: null,
       menuItems: [],
       menuPdfUrl: '',
+      documentUrl: '',
+      documentLabel: '',
       firstName: '',
       lastName: '',
       username: '',
@@ -185,6 +190,8 @@ export default function ProfileEditorPage() {
         businessMode: profile.businessMode || null,
         menuItems: profile.menuItems || [],
         menuPdfUrl: profile.menuPdfUrl || '',
+        documentUrl: profile.documentUrl || '',
+        documentLabel: profile.documentLabel || '',
         firstName: profile.firstName || '',
         lastName: profile.lastName || '',
         username: profile.username || '',
@@ -279,6 +286,8 @@ export default function ProfileEditorPage() {
         businessMode: savedProfile.businessMode || null,
         menuItems: savedProfile.menuItems || [],
         menuPdfUrl: savedProfile.menuPdfUrl || '',
+        documentUrl: savedProfile.documentUrl || '',
+        documentLabel: savedProfile.documentLabel || '',
         firstName: savedProfile.firstName || '',
         lastName: savedProfile.lastName || '',
         username: savedProfile.username || '',
@@ -333,6 +342,44 @@ export default function ProfileEditorPage() {
       toast.error('Failed to upload PDF');
     } finally {
       setIsUploadingPdf(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      toast.error('Please upload a PDF file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be less than 5MB');
+      return;
+    }
+
+    setIsUploadingDocument(true);
+    try {
+      const { data } = await apiClient.storage.getUploadUrl(file.name, file.type);
+      const { uploadUrl, fileUrl } = data;
+
+      await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type },
+      });
+
+      form.setValue('documentUrl', fileUrl, { shouldDirty: true });
+      if (!form.getValues('documentLabel')) {
+        form.setValue('documentLabel', 'Curriculum', { shouldDirty: true });
+      }
+      toast.success('Document uploaded successfully');
+    } catch (error) {
+      console.error('Document upload error:', error);
+      toast.error('Failed to upload document');
+    } finally {
+      setIsUploadingDocument(false);
       event.target.value = '';
     }
   };
@@ -725,6 +772,75 @@ export default function ProfileEditorPage() {
               />
             </CardContent>
           </Card>
+
+          {/* Document (CV / Portfolio) — personal profiles only */}
+          {currentProfileType === 'personal' && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Document (CV / Portfolio)</CardTitle>
+              <CardDescription>
+                Upload a PDF — like your résumé or a services portfolio — and choose the label shown on your public profile
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={form.control}
+                name="documentLabel"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Button Label</FormLabel>
+                    <FormDescription className="text-xs">
+                      e.g. &quot;Curriculum&quot; or &quot;Portafolio de servicios&quot;
+                    </FormDescription>
+                    <FormControl>
+                      <Input placeholder="Curriculum" {...field} value={field.value || ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="space-y-3">
+                <p className="text-sm font-medium">PDF File</p>
+                <Input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={handleDocumentUpload}
+                  disabled={isUploadingDocument}
+                />
+                {isUploadingDocument && (
+                  <p className="text-sm text-gray-500 flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Uploading...
+                  </p>
+                )}
+                {form.watch('documentUrl') && (
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={form.watch('documentUrl') || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary underline"
+                    >
+                      View uploaded document
+                    </a>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-red-600 hover:text-red-700"
+                      onClick={() => {
+                        form.setValue('documentUrl', null, { shouldDirty: true });
+                        form.setValue('documentLabel', '', { shouldDirty: true });
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" /> Remove
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          )}
 
           {/* Business Details */}
           {currentProfileType === 'business' && (
