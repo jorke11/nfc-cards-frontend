@@ -20,6 +20,7 @@ import { ImageUpload } from '@/components/profile/image-upload';
 import { SocialLinksForm } from '@/components/profile/social-links-form';
 import { ThemeCustomizer } from '@/components/profile/theme-customizer';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Labels change per profile type, but reuse the same underlying fields
 const PROFILE_TYPE_LABELS: Record<
@@ -96,6 +97,9 @@ const profileSchema = z.object({
   menuPdfLabel: z.string().max(100).optional().nullable(),
   documentUrl: z.string().optional().nullable(),
   documentLabel: z.string().max(100).optional().nullable(),
+  redirectTarget: z
+    .enum(['profile', 'instagram', 'youtube', 'tiktok', 'linkedin', 'document', 'menu_pdf'])
+    .optional(),
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().min(1, 'Last name is required').max(100),
   username: z
@@ -119,6 +123,8 @@ const profileSchema = z.object({
       github: z.string().url('Invalid URL').optional().or(z.literal('')),
       facebook: z.string().url('Invalid URL').optional().or(z.literal('')),
       instagram: z.string().url('Invalid URL').optional().or(z.literal('')),
+      youtube: z.string().url('Invalid URL').optional().or(z.literal('')),
+      tiktok: z.string().url('Invalid URL').optional().or(z.literal('')),
     })
     .optional(),
   themeSettings: z
@@ -158,6 +164,7 @@ export default function ProfileEditorPage() {
       menuPdfLabel: '',
       documentUrl: '',
       documentLabel: '',
+      redirectTarget: 'profile',
       firstName: '',
       lastName: '',
       username: '',
@@ -175,6 +182,8 @@ export default function ProfileEditorPage() {
         github: '',
         facebook: '',
         instagram: '',
+        youtube: '',
+        tiktok: '',
       },
       themeSettings: {
         primaryColor: '#3b82f6',
@@ -195,6 +204,7 @@ export default function ProfileEditorPage() {
         menuPdfLabel: profile.menuPdfLabel || '',
         documentUrl: profile.documentUrl || '',
         documentLabel: profile.documentLabel || '',
+        redirectTarget: profile.redirectTarget || 'profile',
         firstName: profile.firstName || '',
         lastName: profile.lastName || '',
         username: profile.username || '',
@@ -292,6 +302,7 @@ export default function ProfileEditorPage() {
         menuPdfLabel: savedProfile.menuPdfLabel || '',
         documentUrl: savedProfile.documentUrl || '',
         documentLabel: savedProfile.documentLabel || '',
+        redirectTarget: savedProfile.redirectTarget || 'profile',
         firstName: savedProfile.firstName || '',
         lastName: savedProfile.lastName || '',
         username: savedProfile.username || '',
@@ -303,7 +314,15 @@ export default function ProfileEditorPage() {
         emailPublic: savedProfile.emailPublic || '',
         website: savedProfile.website || '',
         photoUrl: savedProfile.photoUrl || '',
-        socialLinks: savedProfile.socialLinks || { twitter: '', linkedin: '', github: '', facebook: '', instagram: '' },
+        socialLinks: savedProfile.socialLinks || {
+          twitter: '',
+          linkedin: '',
+          github: '',
+          facebook: '',
+          instagram: '',
+          youtube: '',
+          tiktok: '',
+        },
         themeSettings: savedProfile.themeSettings || { primaryColor: '#3b82f6', backgroundColor: '#ffffff' },
       });
       setInitialUsername(savedProfile.username || '');
@@ -1026,6 +1045,58 @@ export default function ProfileEditorPage() {
             </CardHeader>
             <CardContent>
               <ThemeCustomizer form={form} />
+            </CardContent>
+          </Card>
+
+          {/* NFC / QR Destination */}
+          <Card>
+            <CardHeader>
+              <CardTitle>NFC / QR Destination</CardTitle>
+              <CardDescription>
+                Choose where tapping your card or scanning your QR code takes people. Defaults to your profile page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FormField
+                control={form.control}
+                name="redirectTarget"
+                render={({ field }) => {
+                  const options: { value: NonNullable<ProfileFormData['redirectTarget']>; label: string }[] = [
+                    { value: 'profile', label: 'Profile Page (default)' },
+                  ];
+                  if (form.watch('socialLinks.instagram')) options.push({ value: 'instagram', label: 'Instagram' });
+                  if (form.watch('socialLinks.youtube')) options.push({ value: 'youtube', label: 'YouTube' });
+                  if (form.watch('socialLinks.tiktok')) options.push({ value: 'tiktok', label: 'TikTok' });
+                  if (form.watch('socialLinks.linkedin')) options.push({ value: 'linkedin', label: 'LinkedIn' });
+                  if (form.watch('documentUrl'))
+                    options.push({ value: 'document', label: form.watch('documentLabel') || 'Document (CV / Portfolio)' });
+                  if (form.watch('menuPdfUrl'))
+                    options.push({ value: 'menu_pdf', label: form.watch('menuPdfLabel') || 'Menu / Services PDF' });
+
+                  return (
+                    <FormItem>
+                      <FormControl>
+                        <Select value={field.value || 'profile'} onValueChange={field.onChange}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {options.map(({ value, label }) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Only destinations you&apos;ve filled in above are available here. If a chosen link is later removed, it falls back to your profile page.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
             </CardContent>
           </Card>
 

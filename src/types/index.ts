@@ -32,6 +32,7 @@ export interface Profile {
   menuPdfLabel?: string | null;
   documentUrl?: string | null;
   documentLabel?: string | null;
+  redirectTarget?: 'profile' | 'instagram' | 'youtube' | 'tiktok' | 'linkedin' | 'document' | 'menu_pdf';
   firstName: string;
   lastName: string;
   photoUrl?: string;

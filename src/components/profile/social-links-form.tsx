@@ -1,6 +1,6 @@
 "use client";
 
-import { Twitter, Linkedin, Github, Facebook, Instagram, Link as LinkIcon } from 'lucide-react';
+import { Twitter, Linkedin, Github, Facebook, Instagram, Youtube, Link as LinkIcon } from 'lucide-react';
 import { UseFormReturn } from 'react-hook-form';
 import {
   FormControl,
@@ -45,6 +45,18 @@ const socialPlatforms = [
     label: 'Instagram',
     icon: Instagram,
     placeholder: 'https://instagram.com/username',
+  },
+  {
+    name: 'youtube',
+    label: 'YouTube',
+    icon: Youtube,
+    placeholder: 'https://youtube.com/@channel',
+  },
+  {
+    name: 'tiktok',
+    label: 'TikTok',
+    icon: LinkIcon,
+    placeholder: 'https://tiktok.com/@username',
   },
 ] as const;
 
